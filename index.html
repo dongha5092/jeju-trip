@@ -124,7 +124,7 @@
             제주 2박 3일 힐링 & 숨은 명소 여행
           </h1>
           <p class="text-[11px] text-slate-500 font-medium truncate">
-            서귀포 남서쪽 · 중문 · 남원
+            애월 · 노형 · 서귀포 · 중문 · 안덕 · 한라산
           </p>
         </div>
 
@@ -283,9 +283,30 @@
               type="text"
               id="input-title"
               required
-              placeholder="예: 논짓물 & 하예포구 해안 산책"
+              placeholder="예: 애월 한담해안산책로"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#00C4B4]"
             />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">주소</label>
+              <input
+                type="text"
+                id="input-address"
+                placeholder="예: 제주특별자치도 제주시..."
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00C4B4]"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">다음 이동 정보</label>
+              <input
+                type="text"
+                id="input-next-move"
+                placeholder="예: 16.5km · 25분"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00C4B4]"
+              />
+            </div>
           </div>
 
           <div>
@@ -399,62 +420,77 @@
 
   <script>
     // =========================================================================
-    // 1. 초기 제주 2박 3일 일정 데이터
+    // 1. 초기 제주 2박 3일 일정 데이터 (최신 일정 반영)
     // =========================================================================
-    const STORAGE_KEY = "jeju_triple_esri_street_v3";
+    const STORAGE_KEY = "jeju_triple_esri_street_v4";
 
     const DEFAULT_ITINERARY = [
       {
         day: 1,
         label: "1일차",
         color: "#00C4B4", // Mint
-        title: "서귀포 남서쪽 숨은 바다 & 과메기 나이트",
-        subtitle: "공항 픽업 → 논짓물·하예포구 → 호텔 서귀포JS → 매일올레시장 & 과메기 → 새연교",
+        title: "애월 해안 & 미디어아트, 서귀포 올레시장 나이트",
+        subtitle: "제주공항 → 한담해안산책로 → 노형수퍼마켙 → 이중섭거리·매일올레시장 → 호텔 서귀포JS",
         stops: [
           {
-            time: "14:30 ~ 15:30",
+            time: "14:30 ~ 15:20",
             category: "항공/렌터카",
-            title: "제주국제공항 도착 및 렌터카 픽업",
-            desc: "셔틀 이동 및 차량 인수 후 서귀포 방면(평화로)으로 출발합니다.",
+            rawCategory: "도착/이동",
+            title: "제주국제공항 & 렌터카 픽업",
+            address: "제주특별자치도 제주시 공항로 2",
+            nextMove: "16.5km · 25분",
+            desc: "14:30 공항 도착 후 셔틀 탑승 및 렌터카 인수, 애월 해안도로 방면 출발",
             lat: 33.5104,
             lng: 126.4914,
             searchQuery: "제주국제공항"
           },
           {
-            time: "16:20 ~ 17:30",
+            time: "15:45 ~ 16:35",
             category: "관광/산책",
-            title: "논짓물 & 하예포구 해안 산책",
-            desc: "숨은 코스①: 중문관광단지 바로 옆이지만 단체 관광객이 거의 없는 조용한 포구 라인입니다. 민물과 바닷물이 만나는 논짓물에서 시작해 하예포구 방파제까지 한적하게 걸으며 노을을 감상하기 좋습니다.",
-            lat: 33.2385,
-            lng: 126.3941,
-            searchQuery: "서귀포 논짓물"
+            rawCategory: "해안산책",
+            title: "애월 한담해안산책로 (잠깐 들르기)",
+            address: "제주특별자치도 제주시 애월읍 애월로1길 26-4",
+            nextMove: "13.2km · 20분",
+            desc: "★애월코스: 투명한 에메랄드빛 바다를 따라 가볍게 해안 산책 및 테이크아웃 커피 한잔",
+            lat: 33.4628,
+            lng: 126.3119,
+            searchQuery: "애월 한담해안산책로"
           },
           {
-            time: "18:00",
-            category: "숙소",
-            title: "호텔 서귀포JS 체크인",
-            desc: "짐을 풀고 잠시 휴식 후 저녁 식사 준비.",
-            lat: 33.2494,
-            lng: 126.5082,
-            searchQuery: "호텔 서귀포JS"
+            time: "16:55 ~ 17:45",
+            category: "액티비티",
+            rawCategory: "실내관광",
+            title: "노형수퍼마켙 (미디어아트)",
+            address: "제주특별자치도 제주시 노형로 89",
+            nextMove: "37.6km · 50분",
+            desc: "흑백의 복고풍 슈퍼마켓을 지나 화려한 빛의 미디어아트를 관람 (평화로 진입 직전 길목)",
+            lat: 33.4648,
+            lng: 126.4554,
+            searchQuery: "노형수퍼마켙"
           },
           {
-            time: "19:00 ~ 21:30",
+            time: "18:35 ~ 19:35",
             category: "맛집/카페",
-            title: "서귀포 매일올레시장 & 과메기 (올레주막)",
-            desc: "저녁①: 숙소에서 차로 10분 거리인 서귀포 매일올레시장을 가볍게 구경한 뒤, 바로 인근 포차 감성의 올레주막에서 제철 과메기에 한라산 소주 한잔으로 첫날 밤을 마무리하세요. (시장 내 수산 코너에서 과메기를 포장해 숙소에서 드시는 것도 방법입니다.)",
+            rawCategory: "산책/먹거리",
+            title: "이중섭거리 & 서귀포 매일올레시장 여유 투어",
+            address: "제주특별자치도 서귀포시 중앙로62번길 18",
+            nextMove: "8.5km · 19분",
+            desc: "★서귀포명소 & 필수먹거리: 조명 켜진 이중섭거리 문화예술거리를 여유롭게 산책한 뒤 바로 연결된 올레시장에서 제철 과메기·주전부리 포장",
             lat: 33.2496,
             lng: 126.5638,
             searchQuery: "서귀포 매일올레시장"
           },
           {
-            time: "21:30 ~",
-            category: "관광/산책",
-            title: "새연교 밤 산책 (선택)",
-            desc: "소화도 시킬 겸 서귀포항 야경과 조명이 켜진 다리를 조용히 산책하기 좋습니다.",
-            lat: 33.2375,
-            lng: 126.5597,
-            searchQuery: "서귀포 새연교"
+            time: "19:55 ~",
+            category: "숙소",
+            rawCategory: "숙소체크인",
+            title: "호텔 서귀포JS (체크인 & 휴식)",
+            address: "제주특별자치도 서귀포시 일주서로 208",
+            nextMove: "1일차 종료",
+            desc: "20:00 전 숙소 도착 및 체크인 후 포장해 온 과메기·시장 먹거리로 여유로운 저녁 시간",
+            lat: 33.2494,
+            lng: 126.5082,
+            searchQuery: "호텔 서귀포JS"
           }
         ]
       },
@@ -462,62 +498,104 @@
         day: 2,
         label: "2일차",
         color: "#FF5A5F", // Coral
-        title: "해안 자전거 라이딩, 카멜리아힐, 숨은 숲길 & 오름",
-        subtitle: "고사리해장국 → 법환 해안 라이딩 → 흑돼지 돈까스 → 카멜리아힐 → 군산오름",
+        title: "동백꽃 군락지, 해안 라이딩, 주상절리 & 별 관측",
+        subtitle: "위미리 동백군락지 → 고사리해장국 → 법환 라이딩 → 주상절리·바다다 → 산방산 → 영육일삼 → 거린사슴전망대",
         stops: [
           {
-            time: "09:00 ~ 10:00",
+            time: "10:00 ~ 11:05",
+            category: "관광/산책",
+            rawCategory: "핵심관광",
+            title: "위미리 동백군락지 (제주동백수목원)",
+            address: "제주특별자치도 서귀포시 남원읍 위미리 929-2",
+            nextMove: "23.4km · 32분",
+            desc: "★12월시즌명소: 오전 햇살 아래 가장 풍성하게 피어나는 붉은 애기동백꽃 군락과 돌담길 포토존 산책",
+            lat: 33.2747,
+            lng: 126.6631,
+            searchQuery: "제주동백수목원"
+          },
+          {
+            time: "11:40 ~ 12:35",
             category: "맛집/카페",
+            rawCategory: "먹거리/점심",
             title: "제주고사리해장국 중문본점",
-            desc: "아침②: 숙소에서 차로 약 10분 거리의 중문 쪽에서 진하고 걸쭉한 고사리 해장국으로 속을 든든하게 채웁니다.",
+            address: "제주특별자치도 서귀포시 천제연로 192",
+            nextMove: "7.5km · 14분",
+            desc: "★필수먹거리(점심): 중문으로 이동해 진하고 걸쭉한 고사리 해장국으로 든든한 점심 식사 후 라이딩 출발",
             lat: 33.2536,
             lng: 126.4253,
             searchQuery: "제주고사리해장국 중문본점"
           },
           {
-            time: "10:30 ~ 12:30",
+            time: "12:50 ~ 14:15",
             category: "액티비티",
-            title: "서귀포 해안도로 자전거 라이딩 (법환 해안도로~법환포구)",
-            desc: "핵심 일정①: 제주이바이크 등에서 전기자전거 또는 일반 자전거를 대여해 법환 해안도로 ~ 법환포구 구간을 달려보세요. 범섬을 정면으로 바라보며 달리는 해안 코스로, 관광객이 몰리는 유명 해수욕장보다 한적하고 바다 풍경이 탁 트여 라이딩하기 최적입니다.",
+            rawCategory: "핵심액티비티",
+            title: "법환 해안도로 ~ 법환포구 자전거 라이딩",
+            address: "제주특별자치도 서귀포시 막숙포로 62",
+            nextMove: "6.8km · 13분",
+            desc: "★필수일정(낮 시간): 점심 식사 후 가장 따뜻한 낮 시간대에 제주이바이크 등에서 자전거 대여 후 범섬 뷰 해안 라이딩",
             lat: 33.2361,
             lng: 126.5162,
             searchQuery: "서귀포 법환포구"
           },
           {
-            time: "13:00 ~ 14:15",
+            time: "14:30 ~ 15:10",
+            category: "관광/산책",
+            rawCategory: "서귀포명소",
+            title: "중문 대포주상절리대",
+            address: "제주특별자치도 서귀포시 이어도로 36-24",
+            nextMove: "1.1km · 4분",
+            desc: "★서귀포메이저: 거대한 육각형 돌기둥 절벽과 에메랄드빛 파도가 부딪히는 서귀포 대표 절경",
+            lat: 33.2376,
+            lng: 126.4253,
+            searchQuery: "중문 대포주상절리대"
+          },
+          {
+            time: "15:15 ~ 16:10",
             category: "맛집/카페",
-            title: "영육일삼 (흑돼지 돈까스)",
-            desc: "점심③: 대천동(서귀포 신시가지 인근)에 위치한 카츠 전문점입니다. 웨이팅 지옥인 유명 돈까스집 대신, 두툼한 제주산 흑돼지 돈까스를 깔끔하게 즐길 수 있습니다. (브레이크타임 14:30~17:30, 화·수 휴무 확인 필수)",
+            rawCategory: "오션뷰카페",
+            title: "바다다 (VADADA · 서귀포 오션뷰 카페)",
+            address: "제주특별자치도 서귀포시 대포로 148-15",
+            nextMove: "14.5km · 22분",
+            desc: "★바다뷰카페: 라이딩 후 주상절리대 바로 옆 오션뷰 카페에서 탁 트인 서귀포 바다를 보며 디저트·커피 휴식",
+            lat: 33.2389,
+            lng: 126.4357,
+            searchQuery: "서귀포 바다다"
+          },
+          {
+            time: "16:35 ~ 17:40",
+            category: "관광/산책",
+            rawCategory: "서귀포명소",
+            title: "산방산 & 용머리해안 (일몰 명소)",
+            address: "제주특별자치도 서귀포시 안덕면 사계리 112-3",
+            nextMove: "20.5km · 28분",
+            desc: "★서귀포메이저: 웅장한 산방산과 사계해안 노을 감상 (용머리해안은 당일 물때 및 기상 확인 필수)",
+            lat: 33.2341,
+            lng: 126.3143,
+            searchQuery: "산방산 용머리해안"
+          },
+          {
+            time: "18:10 ~ 19:15",
+            category: "맛집/카페",
+            rawCategory: "먹거리/저녁",
+            title: "영육일삼 (제주 흑돼지 돈까스)",
+            address: "제주특별자치도 서귀포시 대청로 25번길 10",
+            nextMove: "11.8km · 18분",
+            desc: "★필수먹거리(저녁): 브레이크타임 종료 후(17:30 오픈) 두툼한 제주산 흑돼지 카츠로 저녁 식사 (화·수 휴무)",
             lat: 33.2528,
             lng: 126.5065,
             searchQuery: "서귀포 영육일삼"
           },
           {
-            time: "14:40 ~ 16:10",
+            time: "19:35 ~ 20:40",
             category: "관광/산책",
-            title: "카멜리아 힐",
-            desc: "핵심 일정②: 12월은 동백꽃이 피어나기 시작해 가장 예쁜 시기입니다. 오후 햇살이 비스듬히 들어올 때 산책하면 사진이 가장 잘 나옵니다.",
-            lat: 33.2899,
-            lng: 126.3698,
-            searchQuery: "카멜리아 힐"
-          },
-          {
-            time: "16:30 ~ 17:30",
-            category: "관광/산책",
-            title: "군산오름 (일몰 명소)",
-            desc: "숨은 코스②: 카멜리아 힐에서 차로 15분 거리입니다. 정상 바로 아래까지 차로 올라갈 수 있어 5~10분만 걸으면 한라산부터 마라도·가파도, 서귀포 앞바다까지 360도 파노라마 뷰와 일몰을 한눈에 담을 수 있는 숨은 명소입니다.",
-            lat: 33.2512,
-            lng: 126.3705,
-            searchQuery: "서귀포 군산오름"
-          },
-          {
-            time: "19:00 ~",
-            category: "맛집/카페",
-            title: "서귀포 매일올레시장 먹거리 투어",
-            desc: "저녁④: 전날 못 드신 시장 주전부리(흑돼지 강정, 떡볶이, 회 포장 등)를 사서 숙소에서 여유롭게 휴식합니다.",
-            lat: 33.2496,
-            lng: 126.5638,
-            searchQuery: "서귀포 매일올레시장"
+            rawCategory: "야경/별명소",
+            title: "거린사슴전망대 (서귀포 별 관측 명소)",
+            address: "제주특별자치도 서귀포시 1100로 791",
+            nextMove: "13.8km · 20분 (숙소복귀)",
+            desc: "★별명소: 저녁 식사 후 올라가 서귀포 야경과 겨울 밤하늘 별자리 관측 후 숙소 복귀 (흐릴 땐 산방산 탄산온천으로 대체 추천)",
+            lat: 33.3106,
+            lng: 126.4628,
+            searchQuery: "거린사슴전망대"
           }
         ]
       },
@@ -525,50 +603,41 @@
         day: 3,
         label: "3일차",
         color: "#5E6CE7", // Indigo
-        title: "비밀의 숲길 산책 후 공항 이동 & 자매국수",
-        subtitle: "체크아웃 → 고살리 숲길 → 516도로·남조로 → 자매국수 → 공항 반납",
+        title: "한라산 삼나무 숲길 산책 & 자매국수 후 귀가",
+        subtitle: "관음사 삼나무 숲길 → 자매국수 → 렌터카 반납 & 제주국제공항",
         stops: [
           {
-            time: "09:00",
-            category: "항공/렌터카",
-            title: "체크아웃 후 서귀포 남원 방면 이동",
-            desc: "호텔 서귀포JS 체크아웃 후 하례리 방향으로 출발합니다.",
-            lat: 33.2494,
-            lng: 126.5082,
-            searchQuery: "호텔 서귀포JS"
-          },
-          {
-            time: "09:30 ~ 11:00",
+            time: "10:15 ~ 11:15",
             category: "관광/산책",
-            title: "고살리 숲길",
-            desc: "숨은 코스③: 비자림이나 사려니숲길처럼 붐비는 곳이 아니라, 하례리 마을 주민들이 가꾸는 원시림 느낌의 숨은 트레킹 코스입니다. 왕복 1시간~1시간 30분 정도면 충분히 다녀올 수 있고, 이끼 낀 바위와 계곡 물길이 어우러져 고즈넉한 제주의 숲을 느끼기에 제격입니다.",
-            lat: 33.2831,
-            lng: 126.6122,
-            searchQuery: "고살리숲길"
+            rawCategory: "관광/사찰",
+            title: "관음사 (한라산 삼나무 숲길)",
+            address: "제주특별자치도 제주시 산록북로 660",
+            nextMove: "11.2km · 18분",
+            desc: "★3일차 첫 일정: 09:40경 숙소 체크아웃 후 1139도로·산록북로를 따라 이동(약 35분 소요). 한라산 중턱의 고즈넉한 삼나무 숲길 산책",
+            lat: 33.4223,
+            lng: 126.5494,
+            searchQuery: "제주 관음사"
           },
           {
-            time: "11:00 ~ 11:50",
-            category: "항공/렌터카",
-            title: "제주시로 이동 (516도로 또는 남조로 이용)",
-            desc: "한라산 동쪽 숲길을 지나 제주시내 방향으로 드라이브하며 이동합니다.",
-            lat: 33.4012,
-            lng: 126.6185,
-            searchQuery: "제주 남조로"
-          },
-          {
-            time: "11:50 ~ 12:40",
+            time: "11:35 ~ 12:30",
             category: "맛집/카페",
-            title: "자매국수",
-            desc: "점심⑤: 제주국제공항에서 차로 5~10분 거리라 마지막 식사로 딱 좋습니다. 도착 전 캐치테이블 등 원격 줄서기 앱으로 미리 웨이팅을 걸어두시면 시간을 크게 아낄 수 있습니다. (수요일 휴무, 브레이크타임 14:20~16:10)",
+            rawCategory: "먹거리/점심",
+            title: "자매국수 (고기국수)",
+            address: "제주특별자치도 제주시 항골남길 46",
+            nextMove: "4.1km · 10분",
+            desc: "★필수먹거리: 공항 인근 마지막 식사! 관음사에서 출발 시 원격 줄서기 추천 (수요일 휴무)",
             lat: 33.4986,
             lng: 126.4589,
             searchQuery: "제주 자매국수"
           },
           {
-            time: "13:00",
+            time: "12:40 ~ 13:00",
             category: "항공/렌터카",
-            title: "렌터카 반납 및 제주국제공항 도착",
-            desc: "렌터카 반납 후 셔틀로 공항 이동 및 탑승 수속.",
+            rawCategory: "복귀",
+            title: "렌터카 반납 & 제주국제공항 도착",
+            address: "제주특별자치도 제주시 공항로 2",
+            nextMove: "여행 완료",
+            desc: "12:40 전후 렌터카 반납 후 셔틀 탑승하여 13:00 제주국제공항 터미널 도착",
             lat: 33.5104,
             lng: 126.4914,
             searchQuery: "제주국제공항"
@@ -862,7 +931,7 @@
               <span class="text-xs font-extrabold text-[#00C4B4]">2박 3일 전체 동선 요약</span>
               <span class="text-[11px] font-bold text-slate-400">총 ${totalStops}개 코스</span>
             </div>
-            <h2 class="text-[15px] font-extrabold text-slate-900 mt-1">서귀포 · 중문 · 남원 · 제주시 핵심 코스</h2>
+            <h2 class="text-[15px] font-extrabold text-slate-900 mt-1">애월 · 노형 · 서귀포 · 중문 · 안덕 · 한라산</h2>
             <p class="text-[11px] text-slate-500 mt-0.5">일차별 컬러 핀으로 전체 여행 동선을 한눈에 확인하세요.</p>
           </div>
         `;
@@ -903,6 +972,7 @@
           const encodedQuery = encodeURIComponent(stop.searchQuery || stop.title);
           const naverUrl = `https://map.naver.com/p/search/${encodedQuery}`;
           const kakaoUrl = `https://map.kakao.com/link/search/${encodedQuery}`;
+          const badgeLabel = stop.rawCategory || stop.category;
 
           html += `
             <div class="relative pl-9 pb-4">
@@ -925,7 +995,7 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-[11px] font-extrabold text-slate-500">${escapeHtml(stop.time)}</span>
                     <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${getCategoryBadgeStyle(stop.category)}">
-                      ${escapeHtml(stop.category)}
+                      ${escapeHtml(badgeLabel)}
                     </span>
                   </div>
 
@@ -979,34 +1049,47 @@
                   ${escapeHtml(stop.title)}
                 </h3>
 
+                ${stop.address ? `
+                  <p class="text-[11px] text-slate-400 font-medium mt-0.5 flex items-center gap-1">
+                    <span>📌 ${escapeHtml(stop.address)}</span>
+                  </p>
+                ` : ""}
+
                 ${stop.desc ? `
                   <p class="text-[12px] text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line">${escapeHtml(stop.desc)}</p>
                 ` : ""}
 
                 <!-- 지도 포커스 & 외부 내비게이션 버튼 -->
-                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
-                  <button
-                    onclick="focusStopOnMap(${dayObj.day}, ${idx})"
-                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition flex items-center gap-1"
-                  >
-                    <span>📍 지도핀</span>
-                  </button>
-                  <a
-                    href="${naverUrl}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="px-2.5 py-1.5 rounded-lg bg-[#03C75A]/12 hover:bg-[#03C75A]/20 text-[#029e48] text-[11px] font-extrabold transition"
-                  >
-                    네이버지도
-                  </a>
-                  <a
-                    href="${kakaoUrl}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="px-2.5 py-1.5 rounded-lg bg-[#FEE500]/45 hover:bg-[#FEE500]/70 text-slate-900 text-[11px] font-extrabold transition"
-                  >
-                    카카오맵
-                  </a>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      onclick="focusStopOnMap(${dayObj.day}, ${idx})"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition flex items-center gap-1"
+                    >
+                      <span>📍 지도핀</span>
+                    </button>
+                    <a
+                      href="${naverUrl}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="px-2.5 py-1.5 rounded-lg bg-[#03C75A]/12 hover:bg-[#03C75A]/20 text-[#029e48] text-[11px] font-extrabold transition"
+                    >
+                      네이버지도
+                    </a>
+                    <a
+                      href="${kakaoUrl}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="px-2.5 py-1.5 rounded-lg bg-[#FEE500]/45 hover:bg-[#FEE500]/70 text-slate-900 text-[11px] font-extrabold transition"
+                    >
+                      카카오맵
+                    </a>
+                  </div>
+                  ${stop.nextMove ? `
+                    <span class="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
+                      🚗 ${escapeHtml(stop.nextMove)}
+                    </span>
+                  ` : ""}
                 </div>
               </div>
             </div>
@@ -1070,6 +1153,8 @@
       const catSelect = document.getElementById("input-category");
       const timeInput = document.getElementById("input-time");
       const titleInput = document.getElementById("input-title");
+      const addressInput = document.getElementById("input-address");
+      const nextMoveInput = document.getElementById("input-next-move");
       const descInput = document.getElementById("input-desc");
       const latInput = document.getElementById("input-lat");
       const lngInput = document.getElementById("input-lng");
@@ -1084,6 +1169,8 @@
         catSelect.value = "관광/산책";
         timeInput.value = "15:00 ~ 16:00";
         titleInput.value = "";
+        addressInput.value = "";
+        nextMoveInput.value = "";
         descInput.value = "";
 
         const center = map ? map.getCenter() : { lat: 33.2496, lng: 126.5082 };
@@ -1100,6 +1187,8 @@
         catSelect.value = stop.category || "관광/산책";
         timeInput.value = stop.time || "";
         titleInput.value = stop.title || "";
+        addressInput.value = stop.address || "";
+        nextMoveInput.value = stop.nextMove || "";
         descInput.value = stop.desc || "";
         latInput.value = stop.lat;
         lngInput.value = stop.lng;
@@ -1150,6 +1239,8 @@
       const category = document.getElementById("input-category").value;
       const time = document.getElementById("input-time").value.trim();
       const title = document.getElementById("input-title").value.trim();
+      const address = document.getElementById("input-address").value.trim();
+      const nextMove = document.getElementById("input-next-move").value.trim();
       const desc = document.getElementById("input-desc").value.trim();
       const lat = parseFloat(document.getElementById("input-lat").value);
       const lng = parseFloat(document.getElementById("input-lng").value);
@@ -1162,7 +1253,10 @@
       const stopData = {
         time,
         category,
+        rawCategory: category,
         title,
+        address,
+        nextMove,
         desc,
         lat,
         lng,
