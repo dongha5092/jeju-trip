@@ -101,6 +101,26 @@
     .picking-location #map-canvas {
       cursor: crosshair !important;
     }
+
+    /* 드래그 앤 드롭 스타일 */
+    .drag-handle {
+      touch-action: none;
+      cursor: grab;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .timeline-item-dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .timeline-drop-indicator {
+      height: 3px;
+      background-color: #00C4B4;
+      border-radius: 9999px;
+      margin: 2px 0 12px 40px;
+      box-shadow: 0 0 8px rgba(0, 196, 180, 0.5);
+    }
   </style>
 </head>
 <body class="min-h-screen flex justify-center">
@@ -296,16 +316,25 @@
           <!-- JS 동적 렌더링 -->
         </div>
 
-        <!-- 새로운 일정 추가 버튼 -->
-        <div class="mt-5">
+        <!-- 새로운 일정 & 메모 추가 버튼 -->
+        <div class="mt-5 grid grid-cols-2 gap-2.5">
           <button
             onclick="openEditModal(null)"
-            class="w-full py-3.5 px-4 rounded-2xl bg-white border border-dashed border-slate-300 hover:border-[#00C4B4] hover:bg-[#00C4B4]/5 text-slate-700 hover:text-[#00998C] font-extrabold text-[13px] transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.99]"
+            class="py-3.5 px-3 rounded-2xl bg-white border border-dashed border-slate-300 hover:border-[#00C4B4] hover:bg-[#00C4B4]/5 text-slate-700 hover:text-[#00998C] font-extrabold text-[13px] transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.99]"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            <span>+ 새로운 일정 추가하기</span>
+            <span>장소 추가</span>
+          </button>
+          <button
+            onclick="openMemoModal(null)"
+            class="py-3.5 px-3 rounded-2xl bg-amber-50/70 border border-dashed border-amber-300 hover:border-amber-400 hover:bg-amber-50 text-amber-800 font-extrabold text-[13px] transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.99]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span>중간 메모 추가</span>
           </button>
         </div>
 
@@ -466,6 +495,88 @@
               class="flex-1 py-3 rounded-xl text-xs font-extrabold text-white bg-[#00C4B4] hover:bg-[#00b0a1] shadow-sm transition"
             >
               저장하기
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 트리플 스타일 중간 메모 추가 / 수정 모달 -->
+    <div id="memo-modal" class="fixed inset-0 z-[610] hidden items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-xs">
+      <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">MEMO</span>
+            <h3 id="memo-modal-title" class="text-[15px] font-extrabold text-slate-900">중간 메모 추가</h3>
+          </div>
+          <button onclick="closeMemoModal()" class="p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form onsubmit="saveMemoForm(event)" class="p-5 space-y-3.5 overflow-y-auto">
+          <input type="hidden" id="memo-edit-index" />
+          <input type="hidden" id="memo-insert-after-index" value="-1" />
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">일차</label>
+              <select
+                id="memo-input-day"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-[#00C4B4]"
+              ></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">메모 라벨</label>
+              <select
+                id="memo-input-tag"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-[#00C4B4]"
+              >
+                <option value="여행 메모">📝 여행 메모</option>
+                <option value="준비물/체크">🎒 준비물/체크</option>
+                <option value="예약/티켓">🎟️ 예약/티켓</option>
+                <option value="이동/주차 팁">🚗 이동/주차 팁</option>
+                <option value="경비/정산">💳 경비/정산</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">메모 제목 (선택)</label>
+            <input
+              type="text"
+              id="memo-input-title"
+              placeholder="예: 렌터카 인수 전 체크사항 / 탑승 수속 팁"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#00C4B4]"
+            />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">메모 내용</label>
+            <textarea
+              id="memo-input-desc"
+              rows="4"
+              required
+              placeholder="일정 사이에 기억해야 할 내용, 예약 번호, 준비물 등을 자유롭게 적어주세요."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs leading-relaxed focus:outline-none focus:border-[#00C4B4]"
+            ></textarea>
+          </div>
+
+          <div class="pt-1 flex items-center gap-2">
+            <button
+              type="button"
+              onclick="closeMemoModal()"
+              class="flex-1 py-3 rounded-xl text-xs font-extrabold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              class="flex-1 py-3 rounded-xl text-xs font-extrabold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition"
+            >
+              메모 저장하기
             </button>
           </div>
         </form>
@@ -2106,17 +2217,20 @@
       daysToShow.forEach((dayObj) => {
         const dayCoords = [];
         const dayColor = dayObj.color || DAY_COLOR_PALETTE[(dayObj.day - 1) % DAY_COLOR_PALETTE.length];
+        let placePinSeq = 0;
 
         dayObj.stops.forEach((stop, idx) => {
+          if (stop.type === "memo") return;
           const lat = parseFloat(stop.lat);
           const lng = parseFloat(stop.lng);
           if (isNaN(lat) || isNaN(lng)) return;
 
+          placePinSeq += 1;
           const coord = [lat, lng];
           dayCoords.push(coord);
           allCoords.push(coord);
 
-          const pinNumber = idx + 1;
+          const pinNumber = placePinSeq;
           const iconHtml = `
             <div class="triple-pin" style="background-color: ${dayColor};">
               ${pinNumber}
@@ -2257,7 +2371,10 @@
           : itineraryData.filter((d) => d.day === selectedDay);
 
       if (selectedDay === 0) {
-        const totalStops = itineraryData.reduce((acc, d) => acc + d.stops.length, 0);
+        const totalStops = itineraryData.reduce(
+          (acc, d) => acc + d.stops.filter((s) => s.type !== "memo").length,
+          0
+        );
         summaryEl.innerHTML = `
           <div class="bg-white rounded-2xl p-4 shadow-2xs border border-slate-100 flex items-center justify-between">
             <div>
@@ -2274,6 +2391,7 @@
         if (currentDayObj) {
           const dayColor = currentDayObj.color || DAY_COLOR_PALETTE[(currentDayObj.day - 1) % DAY_COLOR_PALETTE.length];
           const dayDateStr = addDaysToDateStr(currentTripMeta.startDate, currentDayObj.day - 1);
+          const placeCount = currentDayObj.stops.filter((s) => s.type !== "memo").length;
           summaryEl.innerHTML = `
             <div class="bg-white rounded-2xl p-4 shadow-2xs border border-slate-100">
               <div class="flex items-center justify-between mb-1">
@@ -2281,7 +2399,7 @@
                   ${currentDayObj.label} 코스 ${dayDateStr ? `(${formatDateShort(dayDateStr)})` : ""}
                 </span>
                 <span class="text-[11px] font-bold text-slate-400">
-                  ${currentDayObj.stops.length}개 일정
+                  ${placeCount}개 장소 · 드래그로 순서 이동
                 </span>
               </div>
               <h2 class="text-[15px] font-extrabold text-slate-900 leading-snug">
@@ -2303,7 +2421,11 @@
 
         if (selectedDay === 0) {
           html += `
-            <div class="flex items-center gap-2 mt-5 mb-3 first:mt-0">
+            <div
+              class="timeline-day-dropzone flex items-center gap-2 mt-5 mb-3 first:mt-0 py-1.5 px-2 -mx-2 rounded-xl transition"
+              data-day="${dayObj.day}"
+              data-idx="0"
+            >
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold text-white shadow-2xs" style="background-color: ${dayColor};">
                 ${dayObj.label} ${dayDateStr ? `(${formatDateShort(dayDateStr)})` : ""}
               </span>
@@ -2314,16 +2436,116 @@
 
         if (dayObj.stops.length === 0) {
           html += `
-            <div class="bg-white rounded-2xl p-6 text-center border border-slate-100 text-xs text-slate-400 mb-4">
-              등록된 일정이 없습니다. 아래 버튼으로 새로운 장소를 추가해보세요!
+            <div
+              class="timeline-day-dropzone bg-white rounded-2xl p-6 text-center border border-dashed border-slate-200 text-xs text-slate-400 mb-4 transition"
+              data-day="${dayObj.day}"
+              data-idx="0"
+            >
+              등록된 일정이 없습니다. 아래 버튼으로 추가하거나 다른 날짜 일정을 여기로 끌어다 놓으세요!
             </div>
           `;
           return;
         }
 
+        let placeSeq = 0;
+
         dayObj.stops.forEach((stop, idx) => {
           const isLastStop = idx === dayObj.stops.length - 1;
-          const pinNumber = idx + 1;
+          const isMemo = stop.type === "memo";
+
+          // 중간 삽입 퀵 버튼 (각 카드 하단 호버/터치 시 바로 중간 메모/장소 끼워넣기)
+          const insertBarHtml = `
+            <div class="group/ins relative h-3 -mt-2 mb-1.5 flex items-center justify-center z-20">
+              <div class="opacity-0 group-hover/ins:opacity-100 focus-within:opacity-100 transition flex items-center gap-1.5 bg-white/95 border border-slate-200 shadow-sm rounded-full px-2.5 py-0.5">
+                <button
+                  type="button"
+                  onclick="openMemoModal(${dayObj.day}, null, ${idx})"
+                  class="text-[10px] font-extrabold text-amber-700 hover:text-amber-900"
+                >
+                  + 여기에 메모 끼워넣기
+                </button>
+              </div>
+            </div>
+          `;
+
+          if (isMemo) {
+            html += `
+              <div
+                class="timeline-draggable-row relative flex gap-3 pb-3"
+                data-day="${dayObj.day}"
+                data-idx="${idx}"
+                draggable="true"
+              >
+                <!-- 좌측 타임라인 메모 아이콘 & 연결선 -->
+                <div class="flex flex-col items-center shrink-0 w-7">
+                  <div class="w-7 h-7 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-700 text-xs font-extrabold flex items-center justify-center shadow-2xs z-10">
+                    📝
+                  </div>
+                  ${
+                    !isLastStop
+                      ? `<div class="w-[2px] flex-1 bg-slate-200/90 my-1 rounded-full"></div>`
+                      : ""
+                  }
+                </div>
+
+                <!-- 트리플 스타일 중간 메모 카드 -->
+                <div class="flex-1 min-w-0 bg-amber-50/75 rounded-2xl p-3.5 shadow-2xs border border-amber-200/80 hover:border-amber-300 transition flex items-stretch gap-2">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200/80 shrink-0">
+                          ${escapeHtml(stop.category || "📝 여행 메모")}
+                        </span>
+                        ${
+                          stop.title
+                            ? `<span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(stop.title)}</span>`
+                            : ""
+                        }
+                      </div>
+
+                      <div class="flex items-center gap-0.5 shrink-0">
+                        <button
+                          onclick="openMemoModal(${dayObj.day}, ${idx})"
+                          title="메모 수정"
+                          class="p-1.5 rounded-lg text-amber-600/80 hover:text-[#00998C] hover:bg-amber-100/80 transition"
+                        >
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                          </svg>
+                        </button>
+                        <button
+                          onclick="deleteStop(${dayObj.day}, ${idx})"
+                          title="메모 삭제"
+                          class="p-1.5 rounded-lg text-amber-600/80 hover:text-rose-500 hover:bg-rose-50 transition"
+                        >
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(stop.desc || "")}</p>
+                  </div>
+
+                  <!-- 우측 대형 드래그 핸들 -->
+                  <div
+                    class="drag-handle shrink-0 w-8 -mr-1.5 rounded-xl flex items-center justify-center text-amber-400 hover:text-amber-700 hover:bg-amber-100/70 select-none transition"
+                    title="위아래로 드래그하여 순서 이동"
+                    onpointerdown="startTouchDrag(event, ${dayObj.day}, ${idx})"
+                  >
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              ${insertBarHtml}
+            `;
+            return;
+          }
+
+          placeSeq += 1;
+          const pinNumber = placeSeq;
           const badgeClass = getCategoryBadgeStyle(stop.category);
           const displayCategory = stop.rawCategory || stop.category;
           const kakaoUrl = `https://map.kakao.com/link/search/${encodeURIComponent(stop.searchQuery || stop.title)}`;
@@ -2333,7 +2555,12 @@
             : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.searchQuery || stop.title)}`;
 
           html += `
-            <div class="relative flex gap-3 pb-4">
+            <div
+              class="timeline-draggable-row relative flex gap-3 pb-3"
+              data-day="${dayObj.day}"
+              data-idx="${idx}"
+              draggable="true"
+            >
               <!-- 좌측 타임라인 번호 & 세로 연결선 -->
               <div class="flex flex-col items-center shrink-0 w-7">
                 <button
@@ -2352,136 +2579,457 @@
               </div>
 
               <!-- 우측 트리플 스타일 흰색 일정 카드 -->
-              <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 shadow-2xs border border-slate-100 hover:border-slate-200 transition">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                    <span class="text-xs font-extrabold text-slate-600 tracking-tight shrink-0">
-                      ${escapeHtml(stop.time)}
-                    </span>
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeClass} shrink-0">
-                      ${escapeHtml(displayCategory)}
-                    </span>
+              <div class="flex-1 min-w-0 bg-white rounded-2xl p-4 shadow-2xs border border-slate-100 hover:border-slate-200 transition flex items-stretch gap-2">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <span class="text-xs font-extrabold text-slate-600 tracking-tight shrink-0">
+                        ${escapeHtml(stop.time)}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeClass} shrink-0">
+                        ${escapeHtml(displayCategory)}
+                      </span>
+                    </div>
+
+                    <!-- 수정 / 삭제 컨트롤 -->
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button
+                        onclick="openEditModal(${dayObj.day}, ${idx})"
+                        title="일정 수정"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-[#00C4B4] hover:bg-slate-100 transition"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                      </button>
+                      <button
+                        onclick="deleteStop(${dayObj.day}, ${idx})"
+                        title="일정 삭제"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
-                  <!-- 순서 이동 / 수정 / 삭제 컨트롤 -->
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    <button
-                      onclick="moveStop(${dayObj.day}, ${idx}, -1)"
-                      ${idx === 0 ? "disabled" : ""}
-                      title="위로 이동"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 transition"
-                    >
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-                      </svg>
-                    </button>
-                    <button
-                      onclick="moveStop(${dayObj.day}, ${idx}, 1)"
-                      ${isLastStop ? "disabled" : ""}
-                      title="아래로 이동"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 transition"
-                    >
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                    <button
-                      onclick="openEditModal(${dayObj.day}, ${idx})"
-                      title="일정 수정"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-[#00C4B4] hover:bg-slate-100 transition"
-                    >
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                      </svg>
-                    </button>
-                    <button
-                      onclick="deleteStop(${dayObj.day}, ${idx})"
-                      title="일정 삭제"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition"
-                    >
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
+                  <!-- 장소명 (클릭 시 지도 핀으로 포커스) -->
+                  <h3
+                    onclick="focusStopOnMap(${dayObj.day}, ${idx})"
+                    class="text-[15px] font-extrabold text-slate-900 leading-snug cursor-pointer hover:text-[#00998C] transition"
+                  >
+                    ${escapeHtml(stop.title)}
+                  </h3>
+
+                  <!-- 도로명/지번 주소 -->
+                  ${
+                    stop.address
+                      ? `<p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                          <span>📍</span>
+                          <span class="truncate">${escapeHtml(stop.address)}</span>
+                        </p>`
+                      : ""
+                  }
+
+                  <!-- 상세 메모 -->
+                  ${
+                    stop.desc
+                      ? `<p class="text-xs text-slate-600 leading-relaxed mt-2 whitespace-pre-line">${escapeHtml(stop.desc)}</p>`
+                      : ""
+                  }
+
+                  <!-- 외부 지도 연동 & 다음 이동 거리/시간 배지 -->
+                  <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        onclick="focusStopOnMap(${dayObj.day}, ${idx})"
+                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition"
+                      >
+                        핀 보기
+                      </button>
+                      <a
+                        href="${kakaoUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-2.5 py-1 rounded-lg bg-[#FEE500]/90 hover:bg-[#FEE500] text-[#191919] text-[11px] font-extrabold transition"
+                      >
+                        카카오맵
+                      </a>
+                      <a
+                        href="${naverUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-2.5 py-1 rounded-lg bg-[#03C75A]/12 hover:bg-[#03C75A]/20 text-[#029E47] text-[11px] font-extrabold transition"
+                      >
+                        네이버지도
+                      </a>
+                      <a
+                        href="${googleUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-2.5 py-1 rounded-lg bg-[#4285F4]/12 hover:bg-[#4285F4]/20 text-[#1A73E8] text-[11px] font-extrabold transition"
+                      >
+                        구글지도
+                      </a>
+                    </div>
+
+                    ${
+                      stop.nextMove
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200/80 text-[10px] font-bold text-slate-500">
+                            <span>🚗</span>
+                            <span>${escapeHtml(stop.nextMove)}</span>
+                          </span>`
+                        : ""
+                    }
                   </div>
                 </div>
 
-                <!-- 장소명 (클릭 시 지도 핀으로 포커스) -->
-                <h3
-                  onclick="focusStopOnMap(${dayObj.day}, ${idx})"
-                  class="text-[15px] font-extrabold text-slate-900 leading-snug cursor-pointer hover:text-[#00998C] transition"
+                <!-- 우측 대형 드래그 핸들 -->
+                <div
+                  class="drag-handle shrink-0 w-8 -mr-2 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-600 hover:bg-slate-100/80 select-none transition"
+                  title="위아래로 드래그하여 순서 이동"
+                  onpointerdown="startTouchDrag(event, ${dayObj.day}, ${idx})"
                 >
-                  ${escapeHtml(stop.title)}
-                </h3>
-
-                <!-- 도로명/지번 주소 -->
-                ${
-                  stop.address
-                    ? `<p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                        <span>📍</span>
-                        <span class="truncate">${escapeHtml(stop.address)}</span>
-                      </p>`
-                    : ""
-                }
-
-                <!-- 상세 메모 -->
-                ${
-                  stop.desc
-                    ? `<p class="text-xs text-slate-600 leading-relaxed mt-2 whitespace-pre-line">${escapeHtml(stop.desc)}</p>`
-                    : ""
-                }
-
-                <!-- 외부 지도 연동 & 다음 이동 거리/시간 배지 -->
-                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <button
-                      onclick="focusStopOnMap(${dayObj.day}, ${idx})"
-                      class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition"
-                    >
-                      핀 보기
-                    </button>
-                    <a
-                      href="${kakaoUrl}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="px-2.5 py-1 rounded-lg bg-[#FEE500]/90 hover:bg-[#FEE500] text-[#191919] text-[11px] font-extrabold transition"
-                    >
-                      카카오맵
-                    </a>
-                    <a
-                      href="${naverUrl}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="px-2.5 py-1 rounded-lg bg-[#03C75A]/12 hover:bg-[#03C75A]/20 text-[#029E47] text-[11px] font-extrabold transition"
-                    >
-                      네이버지도
-                    </a>
-                    <a
-                      href="${googleUrl}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="px-2.5 py-1 rounded-lg bg-[#4285F4]/12 hover:bg-[#4285F4]/20 text-[#1A73E8] text-[11px] font-extrabold transition"
-                    >
-                      구글지도
-                    </a>
-                  </div>
-
-                  ${
-                    stop.nextMove
-                      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200/80 text-[10px] font-bold text-slate-500">
-                          <span>🚗</span>
-                          <span>${escapeHtml(stop.nextMove)}</span>
-                        </span>`
-                      : ""
-                  }
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                  </svg>
                 </div>
               </div>
             </div>
+            ${insertBarHtml}
           `;
         });
       });
 
       listEl.innerHTML = html;
+      bindTimelineDragEvents();
+    }
+
+    // =========================================================================
+    // 8-2. 데스크톱 & 모바일 터치 드래그 앤 드롭 순서 이동 로직 (일차 간 이동 포함)
+    // =========================================================================
+    let dragSourceDay = null;
+    let dragSourceIdx = null;
+    let dragTargetDay = null;
+    let dragTargetIdx = null;
+    let dragInsertAfter = false;
+
+    function clearDropIndicators() {
+      document.querySelectorAll(".timeline-drop-indicator").forEach((el) => el.remove());
+      document.querySelectorAll(".timeline-item-dragging").forEach((el) => el.classList.remove("timeline-item-dragging"));
+      document.querySelectorAll(".timeline-day-dropzone").forEach((el) => {
+        el.classList.remove("bg-[#00C4B4]/10", "border-[#00C4B4]");
+      });
+    }
+
+    async function moveOrReorderStop(fromDay, fromIdx, toDay, toIdx, insertAfter = false) {
+      const srcDayObj = itineraryData.find((d) => d.day === fromDay);
+      const dstDayObj = itineraryData.find((d) => d.day === toDay);
+      if (!srcDayObj || !dstDayObj) return;
+      if (fromIdx < 0 || fromIdx >= srcDayObj.stops.length) return;
+
+      let targetIndex = toIdx + (insertAfter ? 1 : 0);
+      if (fromDay === toDay) {
+        if (fromIdx < targetIndex) targetIndex -= 1;
+        if (fromIdx === targetIndex) return;
+      }
+
+      targetIndex = Math.max(0, Math.min(dstDayObj.stops.length, targetIndex));
+
+      const [movedItem] = srcDayObj.stops.splice(fromIdx, 1);
+      dstDayObj.stops.splice(targetIndex, 0, movedItem);
+
+      renderAll(true);
+      if (fromDay !== toDay) {
+        const targetDateStr = addDaysToDateStr(currentTripMeta.startDate, toDay - 1);
+        const dateText = targetDateStr ? ` (${formatDateShort(targetDateStr)})` : "";
+        showToast(`${dstDayObj.label}${dateText} 일정으로 이동되었습니다.`);
+      } else {
+        showToast("일정 순서가 변경되었습니다.");
+      }
+      await persistItineraryData();
+    }
+
+    function bindTimelineDragEvents() {
+      const rows = document.querySelectorAll(".timeline-draggable-row");
+      const dayDropzones = document.querySelectorAll(".timeline-day-dropzone");
+
+      rows.forEach((row) => {
+        row.addEventListener("dragstart", (e) => {
+          dragSourceDay = parseInt(row.dataset.day, 10);
+          dragSourceIdx = parseInt(row.dataset.idx, 10);
+          dragTargetDay = dragSourceDay;
+          dragTargetIdx = dragSourceIdx;
+          dragInsertAfter = false;
+          row.classList.add("timeline-item-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", `${dragSourceDay}:${dragSourceIdx}`);
+          }
+        });
+
+        row.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          const overDay = parseInt(row.dataset.day, 10);
+          const overIdx = parseInt(row.dataset.idx, 10);
+          if (dragSourceDay === null) return;
+          if (overDay === dragSourceDay && overIdx === dragSourceIdx) return;
+
+          clearDropIndicators();
+          const draggingEl = document.querySelector(
+            `.timeline-draggable-row[data-day="${dragSourceDay}"][data-idx="${dragSourceIdx}"]`
+          );
+          if (draggingEl) draggingEl.classList.add("timeline-item-dragging");
+
+          const rect = row.getBoundingClientRect();
+          const isAfter = e.clientY > rect.top + rect.height / 2;
+          dragTargetDay = overDay;
+          dragTargetIdx = overIdx;
+          dragInsertAfter = isAfter;
+
+          const indicator = document.createElement("div");
+          indicator.className = "timeline-drop-indicator";
+          if (isAfter) {
+            row.parentNode.insertBefore(indicator, row.nextSibling);
+          } else {
+            row.parentNode.insertBefore(indicator, row);
+          }
+        });
+
+        row.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          const dropDay = parseInt(row.dataset.day, 10);
+          const dropIdx = parseInt(row.dataset.idx, 10);
+          const rect = row.getBoundingClientRect();
+          const isAfter = e.clientY > rect.top + rect.height / 2;
+          clearDropIndicators();
+
+          if (dragSourceDay !== null && dragSourceIdx !== null) {
+            await moveOrReorderStop(dragSourceDay, dragSourceIdx, dropDay, dropIdx, isAfter);
+          }
+          dragSourceDay = null;
+          dragSourceIdx = null;
+          dragTargetDay = null;
+          dragTargetIdx = null;
+        });
+
+        row.addEventListener("dragend", () => {
+          clearDropIndicators();
+          dragSourceDay = null;
+          dragSourceIdx = null;
+          dragTargetDay = null;
+          dragTargetIdx = null;
+        });
+      });
+
+      dayDropzones.forEach((zone) => {
+        zone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (dragSourceDay === null) return;
+          clearDropIndicators();
+          const draggingEl = document.querySelector(
+            `.timeline-draggable-row[data-day="${dragSourceDay}"][data-idx="${dragSourceIdx}"]`
+          );
+          if (draggingEl) draggingEl.classList.add("timeline-item-dragging");
+          zone.classList.add("bg-[#00C4B4]/10", "border-[#00C4B4]");
+          dragTargetDay = parseInt(zone.dataset.day, 10);
+          dragTargetIdx = 0;
+          dragInsertAfter = false;
+        });
+
+        zone.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          const targetDay = parseInt(zone.dataset.day, 10);
+          clearDropIndicators();
+          if (dragSourceDay !== null && dragSourceIdx !== null) {
+            await moveOrReorderStop(dragSourceDay, dragSourceIdx, targetDay, 0, false);
+          }
+          dragSourceDay = null;
+          dragSourceIdx = null;
+          dragTargetDay = null;
+          dragTargetIdx = null;
+        });
+      });
+    }
+
+    // 모바일/태블릿 포인터(터치) 드래그 핸들 지원 (일차 간 크로스 이동 포함)
+    function startTouchDrag(e, day, idx) {
+      if (e.pointerType === "mouse") return; // 데스크톱 마우스는 HTML5 drag 사용
+      e.preventDefault();
+      dragSourceDay = day;
+      dragSourceIdx = idx;
+      dragTargetDay = day;
+      dragTargetIdx = idx;
+      dragInsertAfter = false;
+
+      const sourceRow = document.querySelector(`.timeline-draggable-row[data-day="${day}"][data-idx="${idx}"]`);
+      if (sourceRow) sourceRow.classList.add("timeline-item-dragging");
+
+      const onPointerMove = (moveEvt) => {
+        const rows = Array.from(document.querySelectorAll(".timeline-draggable-row"));
+        const zones = Array.from(document.querySelectorAll(".timeline-day-dropzone"));
+        clearDropIndicators();
+        if (sourceRow) sourceRow.classList.add("timeline-item-dragging");
+
+        let matched = false;
+        for (const r of rows) {
+          const rect = r.getBoundingClientRect();
+          if (moveEvt.clientY >= rect.top && moveEvt.clientY <= rect.bottom) {
+            const overDay = parseInt(r.dataset.day, 10);
+            const overIdx = parseInt(r.dataset.idx, 10);
+            const isAfter = moveEvt.clientY > rect.top + rect.height / 2;
+            dragTargetDay = overDay;
+            dragTargetIdx = overIdx;
+            dragInsertAfter = isAfter;
+            matched = true;
+
+            if (!(overDay === dragSourceDay && overIdx === dragSourceIdx)) {
+              const indicator = document.createElement("div");
+              indicator.className = "timeline-drop-indicator";
+              if (isAfter) {
+                r.parentNode.insertBefore(indicator, r.nextSibling);
+              } else {
+                r.parentNode.insertBefore(indicator, r);
+              }
+            }
+            break;
+          }
+        }
+
+        if (!matched) {
+          for (const z of zones) {
+            const rect = z.getBoundingClientRect();
+            if (moveEvt.clientY >= rect.top && moveEvt.clientY <= rect.bottom) {
+              z.classList.add("bg-[#00C4B4]/10", "border-[#00C4B4]");
+              dragTargetDay = parseInt(z.dataset.day, 10);
+              dragTargetIdx = 0;
+              dragInsertAfter = false;
+              break;
+            }
+          }
+        }
+      };
+
+      const onPointerUp = async () => {
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
+        clearDropIndicators();
+        if (dragSourceDay !== null && dragSourceIdx !== null && dragTargetDay !== null && dragTargetIdx !== null) {
+          await moveOrReorderStop(dragSourceDay, dragSourceIdx, dragTargetDay, dragTargetIdx, dragInsertAfter);
+        }
+        dragSourceDay = null;
+        dragSourceIdx = null;
+        dragTargetDay = null;
+        dragTargetIdx = null;
+        dragInsertAfter = false;
+      };
+
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+    }
+
+    // =========================================================================
+    // 8-3. 트리플 스타일 중간 메모 추가 / 수정 모달
+    // =========================================================================
+    let memoOriginDay = 1;
+
+    function openMemoModal(day = null, stopIdx = null, insertAfterIdx = -1) {
+      const modal = document.getElementById("memo-modal");
+      const titleEl = document.getElementById("memo-modal-title");
+      const idxInput = document.getElementById("memo-edit-index");
+      const insertAfterInput = document.getElementById("memo-insert-after-index");
+      const daySelect = document.getElementById("memo-input-day");
+      const tagSelect = document.getElementById("memo-input-tag");
+      const memoTitleInput = document.getElementById("memo-input-title");
+      const memoDescInput = document.getElementById("memo-input-desc");
+
+      const targetDay = day !== null ? day : (selectedDay === 0 ? 1 : selectedDay);
+      daySelect.innerHTML = itineraryData
+        .map(
+          (d) =>
+            `<option value="${d.day}" ${d.day === targetDay ? "selected" : ""}>${
+              d.label || `${d.day}일차`
+            }</option>`
+        )
+        .join("");
+
+      if (day !== null && stopIdx !== null) {
+        const dayObj = itineraryData.find((d) => d.day === day);
+        const item = dayObj.stops[stopIdx];
+        titleEl.textContent = "메모 수정하기";
+        memoOriginDay = day;
+        idxInput.value = stopIdx;
+        insertAfterInput.value = -1;
+        tagSelect.value = item.category || "📝 여행 메모";
+        memoTitleInput.value = item.title || "";
+        memoDescInput.value = item.desc || "";
+      } else {
+        titleEl.textContent = "중간 메모 추가";
+        memoOriginDay = -1;
+        idxInput.value = -1;
+        insertAfterInput.value = insertAfterIdx;
+        tagSelect.value = "📝 여행 메모";
+        memoTitleInput.value = "";
+        memoDescInput.value = "";
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeMemoModal() {
+      const modal = document.getElementById("memo-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function saveMemoForm(event) {
+      event.preventDefault();
+      const targetDay = parseInt(document.getElementById("memo-input-day").value, 10);
+      const stopIdx = parseInt(document.getElementById("memo-edit-index").value, 10);
+      const insertAfterIdx = parseInt(document.getElementById("memo-insert-after-index").value, 10);
+      const tag = document.getElementById("memo-input-tag").value;
+      const title = document.getElementById("memo-input-title").value.trim();
+      const desc = document.getElementById("memo-input-desc").value.trim();
+
+      const memoObj = {
+        type: "memo",
+        time: "",
+        category: tag,
+        rawCategory: tag,
+        title,
+        desc
+      };
+
+      const destDayObj = itineraryData.find((d) => d.day === targetDay);
+      if (!destDayObj) return;
+
+      if (stopIdx === -1) {
+        if (insertAfterIdx >= 0 && insertAfterIdx < destDayObj.stops.length) {
+          destDayObj.stops.splice(insertAfterIdx + 1, 0, memoObj);
+        } else {
+          destDayObj.stops.push(memoObj);
+        }
+        showToast("중간 메모가 추가되었습니다.");
+      } else {
+        if (memoOriginDay === targetDay) {
+          destDayObj.stops[stopIdx] = memoObj;
+        } else {
+          const oldDayObj = itineraryData.find((d) => d.day === memoOriginDay);
+          if (oldDayObj) oldDayObj.stops.splice(stopIdx, 1);
+          destDayObj.stops.push(memoObj);
+        }
+        showToast("메모가 수정되었습니다.");
+      }
+
+      if (selectedDay !== 0) {
+        selectedDay = targetDay;
+      }
+
+      closeMemoModal();
+      renderAll(false);
+      await persistItineraryData();
     }
 
     // =========================================================================
@@ -2916,6 +3464,10 @@
     window.searchRegionLocation = searchRegionLocation;
     window.selectSearchedRegion = selectSearchedRegion;
     window.onTripDateRangeChange = onTripDateRangeChange;
+    window.openMemoModal = openMemoModal;
+    window.closeMemoModal = closeMemoModal;
+    window.saveMemoForm = saveMemoForm;
+    window.startTouchDrag = startTouchDrag;
 
     window.addEventListener("DOMContentLoaded", () => {
       renderHomeTripsList();
