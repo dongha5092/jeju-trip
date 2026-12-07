@@ -116,8 +116,9 @@
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00C4B4]/12 text-[#00998C]">
               TRIPLE STYLE
             </span>
-            <span class="text-[10px] font-semibold text-slate-400">
-              Esri Street Map
+            <span id="sync-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span>연결 확인 중...</span>
             </span>
           </div>
           <h1 class="text-[17px] font-extrabold tracking-tight text-slate-900 truncate">
@@ -220,7 +221,7 @@
       <!-- 하단 안내 푸터 -->
       <footer class="mt-10 pt-5 border-t border-slate-200/70 text-center space-y-1.5">
         <p class="text-[11px] text-slate-400">
-          수정된 일정은 브라우저에 자동 저장되며, <b>[카톡 공유]</b> 버튼을 누르면 현재 일정이 담긴 링크가 복사됩니다.
+          일정을 추가·수정·삭제하면 같은 링크를 연 일행 모두에게 실시간으로 자동 반영됩니다.
         </p>
       </footer>
     </main>
@@ -418,12 +419,20 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // [GitHub Pages 배포 시 설정란]
+    // 본인의 Firebase 프로젝트 설정(firebaseConfig)이 있다면 아래 null 대신 붙여넣으세요.
+    // =========================================================================
+    const CUSTOM_FIREBASE_CONFIG = null;
+
     // =========================================================================
     // 1. 초기 제주 2박 3일 일정 데이터 (최신 일정 반영)
     // =========================================================================
-    const STORAGE_KEY = "jeju_triple_esri_street_v4";
-
     const DEFAULT_ITINERARY = [
       {
         day: 1,
@@ -521,8 +530,8 @@
             address: "제주특별자치도 서귀포시 천제연로 192",
             nextMove: "7.5km · 14분",
             desc: "★필수먹거리(점심): 중문으로 이동해 진하고 걸쭉한 고사리 해장국으로 든든한 점심 식사 후 라이딩 출발",
-            lat: 33.2536,
-            lng: 126.4253,
+            lat: 33.2528,
+            lng: 126.4244,
             searchQuery: "제주고사리해장국 중문본점"
           },
           {
@@ -533,9 +542,9 @@
             address: "제주특별자치도 서귀포시 막숙포로 62",
             nextMove: "6.8km · 13분",
             desc: "★필수일정(낮 시간): 점심 식사 후 가장 따뜻한 낮 시간대에 제주이바이크 등에서 자전거 대여 후 범섬 뷰 해안 라이딩",
-            lat: 33.2361,
-            lng: 126.5162,
-            searchQuery: "서귀포 법환포구"
+            lat: 33.2371,
+            lng: 126.5122,
+            searchQuery: "법환포구"
           },
           {
             time: "14:30 ~ 15:10",
@@ -557,9 +566,9 @@
             address: "제주특별자치도 서귀포시 대포로 148-15",
             nextMove: "14.5km · 22분",
             desc: "★바다뷰카페: 라이딩 후 주상절리대 바로 옆 오션뷰 카페에서 탁 트인 서귀포 바다를 보며 디저트·커피 휴식",
-            lat: 33.2389,
-            lng: 126.4357,
-            searchQuery: "서귀포 바다다"
+            lat: 33.2367,
+            lng: 126.4348,
+            searchQuery: "카페 바다다"
           },
           {
             time: "16:35 ~ 17:40",
@@ -569,8 +578,8 @@
             address: "제주특별자치도 서귀포시 안덕면 사계리 112-3",
             nextMove: "20.5km · 28분",
             desc: "★서귀포메이저: 웅장한 산방산과 사계해안 노을 감상 (용머리해안은 당일 물때 및 기상 확인 필수)",
-            lat: 33.2341,
-            lng: 126.3143,
+            lat: 33.2342,
+            lng: 126.3144,
             searchQuery: "산방산 용머리해안"
           },
           {
@@ -581,7 +590,7 @@
             address: "제주특별자치도 서귀포시 대청로 25번길 10",
             nextMove: "11.8km · 18분",
             desc: "★필수먹거리(저녁): 브레이크타임 종료 후(17:30 오픈) 두툼한 제주산 흑돼지 카츠로 저녁 식사 (화·수 휴무)",
-            lat: 33.2528,
+            lat: 33.2552,
             lng: 126.5065,
             searchQuery: "서귀포 영육일삼"
           },
@@ -593,8 +602,8 @@
             address: "제주특별자치도 서귀포시 1100로 791",
             nextMove: "13.8km · 20분 (숙소복귀)",
             desc: "★별명소: 저녁 식사 후 올라가 서귀포 야경과 겨울 밤하늘 별자리 관측 후 숙소 복귀 (흐릴 땐 산방산 탄산온천으로 대체 추천)",
-            lat: 33.3106,
-            lng: 126.4628,
+            lat: 33.3069,
+            lng: 126.4631,
             searchQuery: "거린사슴전망대"
           }
         ]
@@ -603,7 +612,7 @@
         day: 3,
         label: "3일차",
         color: "#5E6CE7", // Indigo
-        title: "한라산 삼나무 숲길 산책 & 자매국수 후 귀가",
+        title: "한라산 삼나무 숲길 산책 & 고기국수 마무리",
         subtitle: "관음사 삼나무 숲길 → 자매국수 → 렌터카 반납 & 제주국제공항",
         stops: [
           {
@@ -614,8 +623,8 @@
             address: "제주특별자치도 제주시 산록북로 660",
             nextMove: "11.2km · 18분",
             desc: "★3일차 첫 일정: 09:40경 숙소 체크아웃 후 1139도로·산록북로를 따라 이동(약 35분 소요). 한라산 중턱의 고즈넉한 삼나무 숲길 산책",
-            lat: 33.4223,
-            lng: 126.5494,
+            lat: 33.4227,
+            lng: 126.5591,
             searchQuery: "제주 관음사"
           },
           {
@@ -626,7 +635,7 @@
             address: "제주특별자치도 제주시 항골남길 46",
             nextMove: "4.1km · 10분",
             desc: "★필수먹거리: 공항 인근 마지막 식사! 관음사에서 출발 시 원격 줄서기 추천 (수요일 휴무)",
-            lat: 33.4986,
+            lat: 33.4988,
             lng: 126.4589,
             searchQuery: "제주 자매국수"
           },
@@ -649,11 +658,18 @@
     // =========================================================================
     // 2. 전역 상태 변수
     // =========================================================================
-    let itineraryData = [];
+    let itineraryData = JSON.parse(JSON.stringify(DEFAULT_ITINERARY));
     let selectedDay = 1; // 0: 전체보기, 1: 1일차, 2: 2일차, 3: 3일차
     let mapHeightState = "compact"; // 'compact' (250px) | 'expanded' (430px) | 'collapsed' (0px)
     let isPickingLocation = false;
     let editOriginDay = 1;
+
+    // 클라우드 실시간 동기화 상태
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let sharedTripDocRef = null;
+    let isCloudReady = false;
 
     // Leaflet 지도 인스턴스 및 레이어 그룹
     let map = null;
@@ -662,9 +678,24 @@
     let markersMap = {}; // key: `${day}-${idx}`
 
     // =========================================================================
-    // 3. URL 해시(#data=...) 압축 저장 및 복원 (백엔드 없이 공유 가능)
+    // 3. 실시간 클라우드 동기화 및 URL 해시 폴백
     // =========================================================================
-    function loadInitialData() {
+    function updateSyncBadge(mode, text) {
+      const badge = document.getElementById("sync-status-badge");
+      if (!badge) return;
+      if (mode === "live") {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/70";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>${text}</span>`;
+      } else if (mode === "saving") {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200/70";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span><span>${text}</span>`;
+      } else {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>${text}</span>`;
+      }
+    }
+
+    function loadFallbackFromUrlHash() {
       try {
         const hash = window.location.hash;
         if (hash && (hash.startsWith("#data=") || hash.startsWith("#plan="))) {
@@ -674,33 +705,121 @@
             const parsed = JSON.parse(decompressed);
             if (Array.isArray(parsed) && parsed.length === 3) {
               itineraryData = parsed;
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(itineraryData));
-              showToast("🔗 공유받은 여행 일정을 불러왔습니다!");
-              return;
+              return true;
             }
           }
         }
-
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length === 3) {
-            itineraryData = parsed;
-            return;
-          }
-        }
       } catch (err) {
-        console.warn("일정 데이터 복원 오류, 기본 일정으로 초기화합니다:", err);
+        console.warn("URL 해시 복원 오류:", err);
       }
-
-      itineraryData = JSON.parse(JSON.stringify(DEFAULT_ITINERARY));
+      return false;
     }
 
-    function syncDataToStorage() {
+    async function initRealtimeSync() {
+      // 1) URL 해시에 데이터가 있으면 우선 메모리 반영
+      loadFallbackFromUrlHash();
+      renderAll();
+
+      // 2) 환경 설정 또는 사용자 지정 Firebase 설정 확인
+      let firebaseConfig = CUSTOM_FIREBASE_CONFIG;
+      if (!firebaseConfig && typeof __firebase_config !== "undefined" && __firebase_config) {
+        try {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } catch (e) {
+          console.warn("내장 설정 파싱 실패:", e);
+        }
+      }
+
+      if (!firebaseConfig || !firebaseConfig.apiKey) {
+        updateSyncBadge("offline", "링크 공유 모드");
+        return;
+      }
+
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(itineraryData));
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Rule 3: Auth 먼저 완료
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          updateSyncBadge("offline", "링크 공유 모드");
+          return;
+        }
+
+        // Rule 1: 엄격한 공용 경로 사용 (/artifacts/{appId}/public/data/{collection}/{doc})
+        const appId = typeof __app_id !== "undefined" ? __app_id : "jeju-trip-planner";
+        sharedTripDocRef = doc(db, "artifacts", appId, "public", "data", "trips", "jeju-2026-main");
+
+        // 최초 문서 존재 여부 확인 후 없으면 기본 일정 업로드
+        const snap = await getDoc(sharedTripDocRef);
+        if (!snap.exists()) {
+          await setDoc(sharedTripDocRef, {
+            daysJson: JSON.stringify(itineraryData),
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          });
+        }
+
+        // 실시간 리스너 구독 (에러 콜백 필수)
+        onSnapshot(
+          sharedTripDocRef,
+          (docSnap) => {
+            if (!docSnap.exists()) return;
+            const data = docSnap.data();
+            if (data && data.daysJson) {
+              try {
+                const remoteDays = JSON.parse(data.daysJson);
+                if (Array.isArray(remoteDays) && remoteDays.length === 3) {
+                  itineraryData = remoteDays;
+                  renderAll();
+                }
+              } catch (parseErr) {
+                console.error("원격 일정 데이터 파싱 오류:", parseErr);
+              }
+            }
+            isCloudReady = true;
+            updateSyncBadge("live", "실시간 동기화 중");
+          },
+          (error) => {
+            console.error("실시간 동기화 구독 오류:", error);
+            isCloudReady = false;
+            updateSyncBadge("offline", "링크 공유 모드");
+          }
+        );
       } catch (err) {
-        console.error("로컬 스토리지 저장 실패:", err);
+        console.error("클라우드 초기화 실패:", err);
+        updateSyncBadge("offline", "링크 공유 모드");
+      }
+    }
+
+    async function persistItineraryChanges() {
+      // URL 해시도 함께 갱신해 두어 오프라인/링크 공유 호환 유지
+      updateUrlHash();
+
+      if (!isCloudReady || !sharedTripDocRef || !currentUser) {
+        return;
+      }
+
+      try {
+        updateSyncBadge("saving", "동기화 저장 중...");
+        await setDoc(sharedTripDocRef, {
+          daysJson: JSON.stringify(itineraryData),
+          updatedAt: Date.now(),
+          updatedBy: currentUser.uid
+        });
+        updateSyncBadge("live", "실시간 동기화 중");
+      } catch (err) {
+        console.error("클라우드 저장 실패:", err);
+        updateSyncBadge("offline", "저장 오류 (재시도 필요)");
+        showToast("⚠️ 동기화 저장에 실패했습니다. 네트워크를 확인해 주세요.");
       }
     }
 
@@ -1284,19 +1403,17 @@
         selectedDay = newDay;
       }
 
-      syncDataToStorage();
-      updateUrlHash();
       closeEditModal();
       renderAll();
+      persistItineraryChanges();
     }
 
     function deleteStop(day, idx) {
       const dayObj = itineraryData.find(d => d.day === day);
       if (!dayObj) return;
       const removed = dayObj.stops.splice(idx, 1)[0];
-      syncDataToStorage();
-      updateUrlHash();
       renderAll();
+      persistItineraryChanges();
       showToast(`🗑️ '${removed.title}' 일정이 삭제되었습니다.`);
     }
 
@@ -1310,17 +1427,18 @@
       dayObj.stops[idx] = dayObj.stops[newIdx];
       dayObj.stops[newIdx] = temp;
 
-      syncDataToStorage();
-      updateUrlHash();
       renderAll();
+      persistItineraryChanges();
     }
 
     // =========================================================================
     // 9. 카카오톡 공유 URL 복사 & 초기 일정 복원
     // =========================================================================
     function copyShareLink() {
-      updateUrlHash();
-      const shareUrl = window.location.href;
+      // 실시간 클라우드 연결 시에는 깔끔한 기본 주소만 복사해도 일행과 실시간 공유 가능
+      const shareUrl = isCloudReady
+        ? window.location.origin + window.location.pathname
+        : window.location.href;
 
       const textArea = document.createElement("textarea");
       textArea.value = shareUrl;
@@ -1332,7 +1450,11 @@
 
       try {
         document.execCommand("copy");
-        showToast("📋 일정 링크 복사 완료! 카카오톡에 붙여넣어 공유하세요.");
+        showToast(
+          isCloudReady
+            ? "📋 실시간 공유 링크 복사 완료! 이 링크 하나로 모두 함께 수정할 수 있어요."
+            : "📋 일정 링크 복사 완료! 카카오톡에 붙여넣어 공유하세요."
+        );
       } catch (err) {
         showToast("⚠️ 주소창의 URL을 직접 복사해 공유해 주세요.");
       } finally {
@@ -1354,15 +1476,15 @@
 
     function confirmResetData() {
       itineraryData = JSON.parse(JSON.stringify(DEFAULT_ITINERARY));
-      localStorage.removeItem(STORAGE_KEY);
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       closeResetModal();
       renderAll();
+      persistItineraryChanges();
       showToast("↺ 초기 제주 2박 3일 일정으로 복원되었습니다.");
     }
 
     // =========================================================================
-    // 10. 유틸리티 & 초기화 실행
+    // 10. 유틸리티 & 전역 함수 바인딩 (type="module" 대응)
     // =========================================================================
     let toastTimer = null;
     function showToast(message) {
@@ -1390,10 +1512,26 @@
         .replace(/'/g, "&#039;");
     }
 
+    // HTML 인라인 onclick 이벤트에서 접근할 수 있도록 window에 등록
+    window.selectDayTab = selectDayTab;
+    window.fitMapToCurrentDay = fitMapToCurrentDay;
+    window.focusStopOnMap = focusStopOnMap;
+    window.cycleMapHeight = cycleMapHeight;
+    window.openEditModal = openEditModal;
+    window.closeEditModal = closeEditModal;
+    window.startMapPickMode = startMapPickMode;
+    window.cancelMapPick = cancelMapPick;
+    window.saveStopForm = saveStopForm;
+    window.deleteStop = deleteStop;
+    window.moveStop = moveStop;
+    window.copyShareLink = copyShareLink;
+    window.openResetModal = openResetModal;
+    window.closeResetModal = closeResetModal;
+    window.confirmResetData = confirmResetData;
+
     window.addEventListener("DOMContentLoaded", () => {
-      loadInitialData();
       initEsriMap();
-      renderAll();
+      initRealtimeSync();
     });
   </script>
 </body>
