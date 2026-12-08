@@ -1824,7 +1824,20 @@
         const results = await geocodePlacesMultiSource(query);
 
         if (results.length === 0) {
-          resultsBox.innerHTML = `<div class="text-[11px] text-rose-500 py-2 text-center">검색 결과가 없습니다. 도시명이나 영문 지명(예: New York, Tokyo)으로 다시 검색해보세요.</div>`;
+          const kakaoSearch = `https://map.kakao.com/link/search/${encodeURIComponent(query)}`;
+          const naverSearch = `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+          resultsBox.innerHTML = `
+            <div class="p-2.5 rounded-xl bg-white border border-rose-200/80 text-center space-y-2">
+              <p class="text-[11px] text-rose-500 font-bold leading-snug">
+                국내 소규모 식당/포장마차 상호명은 오픈 지도에 미등록된 경우가 많습니다.<br/>
+                <span class="text-slate-600 font-normal">도로명 주소를 복사해 검색하거나 <b>[지도에서 찍기]</b>를 이용해주세요!</span>
+              </p>
+              <div class="flex items-center justify-center gap-1.5">
+                <a href="${naverSearch}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#03C75A] text-white text-[10px] font-extrabold">네이버지도에서 주소찾기</a>
+                <a href="${kakaoSearch}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#FEE500] text-[#191919] text-[10px] font-extrabold">카카오맵에서 주소찾기</a>
+              </div>
+            </div>
+          `;
         } else {
           resultsBox.innerHTML = results
             .map((item) => {
@@ -2474,7 +2487,6 @@
                 class="timeline-draggable-row relative flex gap-3 pb-3"
                 data-day="${dayObj.day}"
                 data-idx="${idx}"
-                draggable="true"
               >
                 <!-- 좌측 타임라인 메모 아이콘 & 연결선 -->
                 <div class="flex flex-col items-center shrink-0 w-7">
@@ -2530,8 +2542,8 @@
                   <!-- 우측 대형 드래그 핸들 -->
                   <div
                     class="drag-handle shrink-0 w-8 -mr-1.5 rounded-xl flex items-center justify-center text-amber-400 hover:text-amber-700 hover:bg-amber-100/70 select-none transition"
-                    title="위아래로 드래그하여 순서 이동"
-                    onpointerdown="startTouchDrag(event, ${dayObj.day}, ${idx})"
+                    title="이 아이콘을 잡고 위아래로 드래그하여 순서 이동"
+                    onpointerdown="startHandleDrag(event, ${dayObj.day}, ${idx})"
                   >
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
@@ -2559,7 +2571,6 @@
               class="timeline-draggable-row relative flex gap-3 pb-3"
               data-day="${dayObj.day}"
               data-idx="${idx}"
-              draggable="true"
             >
               <!-- 좌측 타임라인 번호 & 세로 연결선 -->
               <div class="flex flex-col items-center shrink-0 w-7">
@@ -2688,8 +2699,8 @@
                 <!-- 우측 대형 드래그 핸들 -->
                 <div
                   class="drag-handle shrink-0 w-8 -mr-2 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-600 hover:bg-slate-100/80 select-none transition"
-                  title="위아래로 드래그하여 순서 이동"
-                  onpointerdown="startTouchDrag(event, ${dayObj.day}, ${idx})"
+                  title="이 아이콘을 잡고 위아래로 드래그하여 순서 이동"
+                  onpointerdown="startHandleDrag(event, ${dayObj.day}, ${idx})"
                 >
                   <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
@@ -2752,111 +2763,15 @@
     }
 
     function bindTimelineDragEvents() {
-      const rows = document.querySelectorAll(".timeline-draggable-row");
-      const dayDropzones = document.querySelectorAll(".timeline-day-dropzone");
-
-      rows.forEach((row) => {
-        row.addEventListener("dragstart", (e) => {
-          dragSourceDay = parseInt(row.dataset.day, 10);
-          dragSourceIdx = parseInt(row.dataset.idx, 10);
-          dragTargetDay = dragSourceDay;
-          dragTargetIdx = dragSourceIdx;
-          dragInsertAfter = false;
-          row.classList.add("timeline-item-dragging");
-          if (e.dataTransfer) {
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", `${dragSourceDay}:${dragSourceIdx}`);
-          }
-        });
-
-        row.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          const overDay = parseInt(row.dataset.day, 10);
-          const overIdx = parseInt(row.dataset.idx, 10);
-          if (dragSourceDay === null) return;
-          if (overDay === dragSourceDay && overIdx === dragSourceIdx) return;
-
-          clearDropIndicators();
-          const draggingEl = document.querySelector(
-            `.timeline-draggable-row[data-day="${dragSourceDay}"][data-idx="${dragSourceIdx}"]`
-          );
-          if (draggingEl) draggingEl.classList.add("timeline-item-dragging");
-
-          const rect = row.getBoundingClientRect();
-          const isAfter = e.clientY > rect.top + rect.height / 2;
-          dragTargetDay = overDay;
-          dragTargetIdx = overIdx;
-          dragInsertAfter = isAfter;
-
-          const indicator = document.createElement("div");
-          indicator.className = "timeline-drop-indicator";
-          if (isAfter) {
-            row.parentNode.insertBefore(indicator, row.nextSibling);
-          } else {
-            row.parentNode.insertBefore(indicator, row);
-          }
-        });
-
-        row.addEventListener("drop", async (e) => {
-          e.preventDefault();
-          const dropDay = parseInt(row.dataset.day, 10);
-          const dropIdx = parseInt(row.dataset.idx, 10);
-          const rect = row.getBoundingClientRect();
-          const isAfter = e.clientY > rect.top + rect.height / 2;
-          clearDropIndicators();
-
-          if (dragSourceDay !== null && dragSourceIdx !== null) {
-            await moveOrReorderStop(dragSourceDay, dragSourceIdx, dropDay, dropIdx, isAfter);
-          }
-          dragSourceDay = null;
-          dragSourceIdx = null;
-          dragTargetDay = null;
-          dragTargetIdx = null;
-        });
-
-        row.addEventListener("dragend", () => {
-          clearDropIndicators();
-          dragSourceDay = null;
-          dragSourceIdx = null;
-          dragTargetDay = null;
-          dragTargetIdx = null;
-        });
-      });
-
-      dayDropzones.forEach((zone) => {
-        zone.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          if (dragSourceDay === null) return;
-          clearDropIndicators();
-          const draggingEl = document.querySelector(
-            `.timeline-draggable-row[data-day="${dragSourceDay}"][data-idx="${dragSourceIdx}"]`
-          );
-          if (draggingEl) draggingEl.classList.add("timeline-item-dragging");
-          zone.classList.add("bg-[#00C4B4]/10", "border-[#00C4B4]");
-          dragTargetDay = parseInt(zone.dataset.day, 10);
-          dragTargetIdx = 0;
-          dragInsertAfter = false;
-        });
-
-        zone.addEventListener("drop", async (e) => {
-          e.preventDefault();
-          const targetDay = parseInt(zone.dataset.day, 10);
-          clearDropIndicators();
-          if (dragSourceDay !== null && dragSourceIdx !== null) {
-            await moveOrReorderStop(dragSourceDay, dragSourceIdx, targetDay, 0, false);
-          }
-          dragSourceDay = null;
-          dragSourceIdx = null;
-          dragTargetDay = null;
-          dragTargetIdx = null;
-        });
-      });
+      // 카드 본문 드래그 방지: 오직 우측 ⠿ 핸들(startHandleDrag)을 통해서만 이동 가능
     }
 
-    // 모바일/태블릿 포인터(터치) 드래그 핸들 지원 (일차 간 크로스 이동 포함)
-    function startTouchDrag(e, day, idx) {
-      if (e.pointerType === "mouse") return; // 데스크톱 마우스는 HTML5 drag 사용
+    // 오직 우측 ⠿ 핸들을 눌렀을 때만 작동하는 PC/모바일 통합 드래그 이동 (일차 간 크로스 이동 포함)
+    function startHandleDrag(e, day, idx) {
+      if (e.button !== undefined && e.button !== 0) return;
       e.preventDefault();
+      e.stopPropagation();
+
       dragSourceDay = day;
       dragSourceIdx = idx;
       dragTargetDay = day;
@@ -2914,6 +2829,7 @@
       const onPointerUp = async () => {
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerUp);
         clearDropIndicators();
         if (dragSourceDay !== null && dragSourceIdx !== null && dragTargetDay !== null && dragTargetIdx !== null) {
           await moveOrReorderStop(dragSourceDay, dragSourceIdx, dragTargetDay, dragTargetIdx, dragInsertAfter);
@@ -2927,6 +2843,7 @@
 
       window.addEventListener("pointermove", onPointerMove);
       window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
     }
 
     // =========================================================================
@@ -3467,7 +3384,7 @@
     window.openMemoModal = openMemoModal;
     window.closeMemoModal = closeMemoModal;
     window.saveMemoForm = saveMemoForm;
-    window.startTouchDrag = startTouchDrag;
+    window.startHandleDrag = startHandleDrag;
 
     window.addEventListener("DOMContentLoaded", () => {
       renderHomeTripsList();
