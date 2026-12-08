@@ -153,15 +153,26 @@
             </p>
           </div>
 
-          <button
-            onclick="openNewTripModal()"
-            class="px-3.5 py-2.5 rounded-full text-xs font-extrabold text-white bg-[#00C4B4] hover:bg-[#00b0a1] active:scale-95 transition shadow-sm shadow-[#00C4B4]/30 flex items-center gap-1 shrink-0"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>새 여행</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              onclick="clearAppCacheAndReload()"
+              title="브라우저 캐시 비우기 및 최신 화면 불러오기"
+              class="p-2.5 rounded-full text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-95 transition flex items-center justify-center"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+            <button
+              onclick="openNewTripModal()"
+              class="px-3.5 py-2.5 rounded-full text-xs font-extrabold text-white bg-[#00C4B4] hover:bg-[#00b0a1] active:scale-95 transition shadow-sm shadow-[#00C4B4]/30 flex items-center gap-1"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>새 여행</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -3327,6 +3338,33 @@
     // =========================================================================
     // 11. 유틸리티 함수 및 전역 Window 바인딩
     // =========================================================================
+    async function clearAppCacheAndReload() {
+      showToast("캐시를 정리하고 최신 화면을 불러옵니다...");
+      try {
+        if ("caches" in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map((name) => caches.delete(name)));
+        }
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith("trip_data_")) {
+            localStorage.removeItem(key);
+          }
+        });
+      } catch (e) {
+        console.warn("캐시 정리 중 경고:", e);
+      }
+
+      setTimeout(() => {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("v", Date.now().toString());
+          window.location.replace(url.toString());
+        } catch (err) {
+          window.location.reload();
+        }
+      }, 350);
+    }
+
     let toastTimer = null;
     function showToast(message) {
       const toast = document.getElementById("toast");
@@ -3385,6 +3423,7 @@
     window.closeMemoModal = closeMemoModal;
     window.saveMemoForm = saveMemoForm;
     window.startHandleDrag = startHandleDrag;
+    window.clearAppCacheAndReload = clearAppCacheAndReload;
 
     window.addEventListener("DOMContentLoaded", () => {
       renderHomeTripsList();
